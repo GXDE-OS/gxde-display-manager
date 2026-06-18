@@ -511,6 +511,7 @@ FodyWeavers.xsd
 
 # CMake
 cmake-build-*/
+build/*
 
 # Mongo Explorer plugin
 .idea/**/mongoSettings.xml
@@ -573,7 +574,6 @@ fabric.properties
 *.sig
 
 pkg/
-src/
 
 # ---> Emacs
 # -*- mode: gitignore; -*-
