@@ -12,4 +12,7 @@ add_executable(gxdm-frontend-deepin
   main.cc
 )
 
-target_link_libraries(gxdm-frontend-deepin gxdm-utils)
+target_link_libraries(gxdm-frontend-deepin
+  gxdm-utils
+  gxdm-backend
+)

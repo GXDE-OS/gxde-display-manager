@@ -12,4 +12,7 @@ add_executable(gxdm-frontend-minimal
   main.cc
 )
 
-target_link_libraries(gxdm-frontend-minimal gxdm-utils)
+target_link_libraries(gxdm-frontend-minimal
+  gxdm-utils
+  gxdm-backend
+)

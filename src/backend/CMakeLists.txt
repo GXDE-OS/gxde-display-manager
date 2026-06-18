@@ -8,8 +8,12 @@ set(CMAKE_AUTOUIC ON)
 
 include_directories(../../)
 
-add_executable(gxdm-backend
-  main.cc
+add_library(gxdm-backend
+  connection/connection.h
+  connection/connection.cc
+  global_def/global.h
 )
 
-target_link_libraries(gxdm-backend gxdm-utils)
+target_link_libraries(gxdm-backend
+  gxdm-utils
+)

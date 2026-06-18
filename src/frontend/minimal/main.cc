@@ -18,10 +18,17 @@
 #include <sysexits.h>
 
 #include "src/utils/logger/logger.h"
+#include "src/backend/connection/connection.h"
 
 int main(int argc, char* argv[]) {
   gxdm::utils::Logger::WriteLogWithTag(gxdm::utils::LogLevel::kInfo,
     "Frontend (Minimal)",
   "Work in progress", "This part is currently not ready yet.");
+
+  bool is_greetd_ready = gxdm::backend::Connection::IsGreetdUp(true);
+  if (!is_greetd_ready) {
+    return EX_IOERR;
+  }
+
   return EX_UNAVAILABLE;
 }

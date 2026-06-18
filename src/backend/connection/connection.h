@@ -15,12 +15,26 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <sysexits.h>
+#ifndef SRC_BACKEND_CONNECTION_CONNECTION_H_
+#define SRC_BACKEND_CONNECTION_CONNECTION_H_
 
-#include "src/utils/logger/logger.h"
+namespace gxdm {
+namespace backend {
 
-int main(int argc, char* argv[]) {
-  gxdm::utils::Logger::WriteLogWithTag(gxdm::utils::LogLevel::kInfo, "Backend",
-  "Work in progress", "This part is currently not ready yet.");
-  return EX_UNAVAILABLE;
-}
+class Connection {
+ public:
+  /**
+   * @brief Check if greetd is available & running.
+   * 
+   * @details It checks both if greetd socket is there & is connectable.
+   * @param (bool) report_success Prints out a log if connection is okay.
+   *                              Defaulting to false.
+   * @return (bool) Is greetd socket avaliable.
+   */
+  static bool IsGreetdUp(bool report_success = false);
+};
+
+}  // namespace backend
+}  // namespace gxdm
+
+#endif  // SRC_BACKEND_CONNECTION_CONNECTION_H_

@@ -12,4 +12,7 @@ add_executable(gxdm-frontend-tui
   main.cc
 )
 
-target_link_libraries(gxdm-frontend-tui gxdm-utils)
+target_link_libraries(gxdm-frontend-tui
+  gxdm-utils
+  gxdm-backend
+)
