@@ -16,9 +16,11 @@
  */
 
 #include <sysexits.h>
+#include <iostream>
 
 #include "src/utils/logger/logger.h"
 #include "src/backend/connection/connection.h"
+#include "src/backend/sessions/sessions.h"
 
 int main(int argc, char* argv[]) {
   gxdm::utils::Logger::WriteLogWithTag(gxdm::utils::LogLevel::kInfo,
@@ -27,7 +29,15 @@ int main(int argc, char* argv[]) {
 
   bool is_greetd_ready = gxdm::backend::Connection::IsGreetdUp(true);
   if (!is_greetd_ready) {
-    return EX_IOERR;
+    // return EX_IOERR;
+  }
+
+  auto* session_helper = new gxdm::backend::Sessions(true);
+  auto sessions_name = session_helper->GetSessionNameList();
+  auto session_hash_table = session_helper->GetSessionHashTable();
+
+  for (int i = 0; i < sessions_name.size(); i++) {
+    std::cout << i << ":" << sessions_name.at(i) << std::endl;
   }
 
   return EX_UNAVAILABLE;

@@ -27,7 +27,7 @@ class Connection {
    * @brief Check if greetd is available & running.
    * 
    * @details It checks both if greetd socket is there & is connectable.
-   * @param (bool) report_success Prints out a log if connection is okay.
+   * @param report_success (bool) Prints out a log if connection is okay.
    *                              Defaulting to false.
    * @return (bool) Is greetd socket avaliable.
    */

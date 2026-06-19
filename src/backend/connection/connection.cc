@@ -30,11 +30,11 @@ namespace backend {
 
 /**
  * @brief Check if greetd is available & running.
-  * 
-  * @details It checks both if greetd socket is there & is connectable.
-  * @param (none)
-  * @return (bool) Is greetd socket avaliable.
-  */
+ * 
+ * @details It checks both if greetd socket is there & is connectable.
+ * @param (none)
+ * @return (bool) Is greetd socket avaliable.
+ */
 bool Connection::IsGreetdUp(bool report_success) {
   const char* kGreetdSockPath = std::getenv("GREETD_SOCK");
   if (!kGreetdSockPath) {

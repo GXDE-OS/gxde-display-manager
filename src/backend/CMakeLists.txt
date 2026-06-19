@@ -12,6 +12,8 @@ add_library(gxdm-backend
   connection/connection.h
   connection/connection.cc
   global_def/global.h
+  sessions/sessions.h
+  sessions/sessions.cc
 )
 
 target_link_libraries(gxdm-backend
