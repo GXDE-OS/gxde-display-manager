@@ -21,6 +21,7 @@
 #include "src/utils/logger/logger.h"
 #include "src/backend/connection/connection.h"
 #include "src/backend/sessions/sessions.h"
+#include "src/backend/users/users.h"
 
 int main(int argc, char* argv[]) {
   gxdm::utils::Logger::WriteLogWithTag(gxdm::utils::LogLevel::kInfo,
@@ -38,6 +39,13 @@ int main(int argc, char* argv[]) {
 
   for (int i = 0; i < sessions_name.size(); i++) {
     std::cout << i << ":" << sessions_name.at(i) << std::endl;
+  }
+
+  auto* users_helper = new gxdm::backend::Users();
+  auto user_list = users_helper->GetUserList();
+
+  for (const auto& pair : user_list) {
+    std::cout << pair.first << " (" << pair.second << ")" << std::endl;
   }
 
   return EX_UNAVAILABLE;
