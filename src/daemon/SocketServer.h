@@ -23,11 +23,13 @@
 
 #include <QObject>
 #include <QString>
+#include <memory>
 
 #include "Session.h"
 
 class QLocalServer;
 class QLocalSocket;
+class QTemporaryDir;
 
 namespace SDDM {
     class SocketServer : public QObject {
@@ -36,7 +38,9 @@ namespace SDDM {
     public:
         explicit SocketServer(QObject *parent = 0);
 
-        bool start(const QString &sddmName);
+        ~SocketServer() override;
+
+        bool start();
         void stop();
 
         QString socketAddress() const;
@@ -67,6 +71,7 @@ namespace SDDM {
 
     private:
         QLocalServer *m_server { nullptr };
+        std::unique_ptr<QTemporaryDir> m_socketDir;
     };
 }
 

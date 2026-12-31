@@ -97,7 +97,8 @@ namespace SDDM {
         bool startAuth(const QString &user, const QString &password,
                        const Session &session);
 
-        void startSocketServerAndGreeter();
+        void startSocketServerAndGreeter(int attempt = 1);
+        bool startGreeterSocket();
         void handleAutologinFailure();
         void findReusableSession(const QString &user,
             const QString &requestedType);

@@ -21,16 +21,23 @@
 #include "SocketServer.h"
 
 #include "Configuration.h"
+#include "Constants.h"
 #include "DaemonApp.h"
 #include "Messages.h"
 #include "PowerManager.h"
 #include "SocketWriter.h"
-#include "Utils.h"
 
+#include <QDir>
+#include <QFile>
 #include <QLocalServer>
+#include <QTemporaryDir>
 
 namespace SDDM {
     SocketServer::SocketServer(QObject *parent) : QObject(parent) {
+    }
+
+    SocketServer::~SocketServer() {
+        stop();
     }
 
     QString SocketServer::socketAddress() const {
@@ -39,69 +46,58 @@ namespace SDDM {
         return QString();
     }
 
-    bool SocketServer::start(const QString &displayName) {
-        // check if the server has been created already
+    bool SocketServer::start() {
         if (m_server)
             return false;
 
-        // log message
-        qDebug() << "Socket server starting...";
-
-        // create server
-        m_server = new QLocalServer(this);
-
-        // set server options
-        m_server->setSocketOptions(QLocalServer::UserAccessOption);
-
-        // start listening; retry with a new name if the generated one is
-        // already taken by a stale socket
-        bool listening = false;
-        for (int attempt = 0; attempt < 5 && !listening; ++attempt) {
-            const QString socketName = QStringLiteral("gxdm-%1-%2").arg(displayName).arg(generateName(6));
-
-            // log message
-            qDebug() << "Trying to listen on socket" << socketName;
-
-            listening = m_server->listen(socketName);
-            if (!listening)
-                qWarning() << "Failed to listen on socket" << socketName << m_server->errorString();
+        // Reserve a directory atomically so independent displays cannot
+        // publish or remove each other's socket paths.
+        const QDir runtimeDir = daemonApp->testing()
+            ? QDir::temp()
+            : QDir(QStringLiteral(RUNTIME_DIR));
+        if (!daemonApp->testing() && !QDir().mkpath(runtimeDir.absolutePath())) {
+            qWarning() << "Failed to create GXDM runtime directory" << runtimeDir.absolutePath();
+            return false;
         }
-
-        if (!listening) {
-            // log message
-            qCritical() << "Failed to start socket server.";
-
-            delete m_server;
-            m_server = nullptr;
+        auto socketDir = std::make_unique<QTemporaryDir>(
+            runtimeDir.filePath(QStringLiteral("gxdm-XXXXXX")));
+        if (!socketDir->isValid()) {
+            qWarning() << "Failed to create greeter socket directory:" << socketDir->errorString();
             return false;
         }
 
-        // log message
-        qDebug() << "Socket server started.";
+        auto server = std::make_unique<QLocalServer>(this);
+        server->setSocketOptions(QLocalServer::UserAccessOption);
+        if (!server->listen(socketDir->filePath(QStringLiteral("greeter")))) {
+            qWarning() << "Failed to listen on greeter socket:" << server->errorString();
+            return false;
+        }
 
-        // connect signals
+        // Let the greeter traverse the directory. The socket itself still
+        // requires the owning user, which Display sets before launching it.
+        if (!QFile::setPermissions(socketDir->path(), QFile::ReadOwner | QFile::WriteOwner
+                | QFile::ExeOwner | QFile::ExeGroup | QFile::ExeOther)) {
+            qWarning() << "Failed to set permissions on greeter socket directory";
+            return false;
+        }
+
+        m_socketDir = std::move(socketDir);
+        m_server = server.release();
         connect(m_server, &QLocalServer::newConnection, this, &SocketServer::newConnection);
-
-        // return success
+        qDebug() << "Socket server started." << m_server->fullServerName();
         return true;
     }
 
     void SocketServer::stop() {
-        // check flag
         if (!m_server)
             return;
 
-        // log message
-        qDebug() << "Socket server stopping...";
-
-        // Destroy the server synchronously. deleteLater() would keep the old
-        // QLocalServer alive while the next display already creates its own
-        // socket server; its deferred cleanup could then unlink the new
-        // server's socket file if both ended up using the same name.
-        delete m_server;
+        // Close the listener now, but defer deleting its client sockets in
+        // case a stop was triggered while handling a greeter message.
+        m_server->close();
+        m_server->deleteLater();
         m_server = nullptr;
-
-        // log message
+        m_socketDir.reset();
         qDebug() << "Socket server stopped.";
     }
 

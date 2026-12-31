@@ -22,33 +22,11 @@
 #define SDDM_UTILS_H
 
 #include <QDir>
-#include <QRandomGenerator>
 #include <QString>
 #include <QStringList>
 #include <QStandardPaths>
 
 namespace SDDM {
-
-inline QString generateName(int length) {
-    const QString digits = QStringLiteral("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ");
-
-    // reserve space for name
-    QString name;
-    name.resize(length);
-
-    // Use Qt's system generator instead of std::random_device: libstdc++'s
-    // random_device can return 0xffffffff on machines with a broken RDRAND,
-    // which makes every call produce the exact same name.
-    QRandomGenerator *rng = QRandomGenerator::system();
-    const quint32 digitCount = static_cast<quint32>(digits.size());
-
-    // generate name
-    for (int i = 0; i < length; ++i)
-        name[i] = digits.at(static_cast<int>(rng->bounded(digitCount)));
-
-    // return result
-    return name;
-}
 
 inline QString resolveCursorTheme(const QString& configuredTheme) {
     const QString requestedTheme = configuredTheme.trimmed();

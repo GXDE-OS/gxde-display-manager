@@ -445,35 +445,43 @@ namespace SDDM {
         return startAuth(autologinUser, QString(), session);
     }
 
-    void Display::startSocketServerAndGreeter() {
-        // start socket server
-        if (!m_socketServer->start(m_displayServer->display())) {
-            qCritical() << "Failed to start socket server; not starting greeter";
-            return;
-        }
+    bool Display::startGreeterSocket() {
+        if (!m_socketServer->start())
+            return false;
 
         if (!daemonApp->testing()) {
-            // change the owner and group of the socket to avoid permission denied errors
             struct passwd *pw = getpwnam("gxdm");
-            if (pw) {
-                if (chown(qPrintable(m_socketServer->socketAddress()), pw->pw_uid, pw->pw_gid) == -1) {
-                    qWarning() << "Failed to change owner of the socket";
-                    return;
-                }
+            if (pw && chown(qPrintable(m_socketServer->socketAddress()), pw->pw_uid, pw->pw_gid) == -1) {
+                qWarning() << "Failed to change owner of the socket";
+                m_socketServer->stop();
+                return false;
             }
+        }
+
+        return true;
+    }
+
+    void Display::startSocketServerAndGreeter(int attempt) {
+        if (!m_started || m_stopping)
+            return;
+
+        if (!startGreeterSocket()) {
+            qWarning() << "Failed to start greeter socket on attempt" << attempt;
+            if (attempt < 3) {
+                QTimer::singleShot(2000, this, [this, attempt] {
+                    startSocketServerAndGreeter(attempt + 1);
+                });
+            } else {
+                qCritical() << "Could not start the greeter socket";
+                emit displayServerFailed();
+            }
+            return;
         }
 
         m_greeter->setSocket(m_socketServer->socketAddress());
         m_greeter->setTheme(findGreeterTheme());
-
-        // start greeter
         m_greeter->start();
-
-        // reset first flag
         daemonApp->first = false;
-
-        // set flags
-        m_started = true;
     }
 
     void Display::handleAutologinFailure() {
@@ -502,6 +510,7 @@ namespace SDDM {
 
         // setup display
         m_displayServer->setupDisplay();
+        m_started = true;
 
         // log message
         qDebug() << "Display server started.";
@@ -513,9 +522,6 @@ namespace SDDM {
             !mainConfig.Autologin.User.get().trimmed().isEmpty()) {
             // reset first flag
             daemonApp->first = false;
-
-            // set flags
-            m_started = true;
 
             const bool autologinStarted = attemptAutologin();
             if (!autologinStarted)
