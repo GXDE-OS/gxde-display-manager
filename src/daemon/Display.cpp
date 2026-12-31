@@ -447,7 +447,10 @@ namespace SDDM {
 
     void Display::startSocketServerAndGreeter() {
         // start socket server
-        m_socketServer->start(m_displayServer->display());
+        if (!m_socketServer->start(m_displayServer->display())) {
+            qCritical() << "Failed to start socket server; not starting greeter";
+            return;
+        }
 
         if (!daemonApp->testing()) {
             // change the owner and group of the socket to avoid permission denied errors

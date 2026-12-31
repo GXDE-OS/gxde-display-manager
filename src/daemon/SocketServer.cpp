@@ -44,8 +44,6 @@ namespace SDDM {
         if (m_server)
             return false;
 
-        QString socketName = QStringLiteral("gxdm-%1-%2").arg(displayName).arg(generateName(6));
-
         // log message
         qDebug() << "Socket server starting...";
 
@@ -55,15 +53,28 @@ namespace SDDM {
         // set server options
         m_server->setSocketOptions(QLocalServer::UserAccessOption);
 
-        // start listening
-        if (!m_server->listen(socketName)) {
+        // start listening; retry with a new name if the generated one is
+        // already taken by a stale socket
+        bool listening = false;
+        for (int attempt = 0; attempt < 5 && !listening; ++attempt) {
+            const QString socketName = QStringLiteral("gxdm-%1-%2").arg(displayName).arg(generateName(6));
+
+            // log message
+            qDebug() << "Trying to listen on socket" << socketName;
+
+            listening = m_server->listen(socketName);
+            if (!listening)
+                qWarning() << "Failed to listen on socket" << socketName << m_server->errorString();
+        }
+
+        if (!listening) {
             // log message
             qCritical() << "Failed to start socket server.";
 
-            // return fail
+            delete m_server;
+            m_server = nullptr;
             return false;
         }
-
 
         // log message
         qDebug() << "Socket server started.";
@@ -83,8 +94,11 @@ namespace SDDM {
         // log message
         qDebug() << "Socket server stopping...";
 
-        // delete server
-        m_server->deleteLater();
+        // Destroy the server synchronously. deleteLater() would keep the old
+        // QLocalServer alive while the next display already creates its own
+        // socket server; its deferred cleanup could then unlink the new
+        // server's socket file if both ended up using the same name.
+        delete m_server;
         m_server = nullptr;
 
         // log message

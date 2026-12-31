@@ -22,10 +22,10 @@
 #include <limits.h>
 #include <QDebug>
 #include <QDir>
+#include <QRandomGenerator>
 #include <QScopeGuard>
 #include <QString>
 #include <QStringView>
-#include <random>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -89,17 +89,16 @@ void XAuth::setup()
 
     qDebug() << "Xauthority path:" << authPath();
 
-    // Generate cookie
-    std::random_device rd;
-    std::mt19937 gen(rd());
-    std::uniform_int_distribution<> dis(0, 0xFF);
+    // Generate cookie. Use Qt's system generator because std::random_device
+    // returns a constant value when the CPU's RDRAND is broken.
+    QRandomGenerator *rng = QRandomGenerator::system();
 
     m_cookie.truncate(0);
     m_cookie.reserve(16);
 
     // Create a random hexadecimal number
     for(int i = 0; i < 16; i++)
-        m_cookie.append(dis(gen));
+        m_cookie.append(static_cast<char>(rng->bounded(256)));
 }
 
 bool XAuth::addCookie(const QString &display)
